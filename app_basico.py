@@ -1,92 +1,119 @@
-"""Sudoku 9x9 como coloração de grafos (versão básica)."""
+"""Sudoku como coloração de grafos (versão simples)."""
 import random
 import time
 
 import networkx as nx
 import streamlit as st
 
-st.set_page_config(page_title="Sudoku e Grafos", page_icon="🧩")
+st.title("Sudoku e Coloração de Grafos")
 
 
-def build_graph():
-    """81 vértices; aresta se a mesma linha, coluna ou bloco 3x3."""
-    G = nx.Graph()
-    G.add_nodes_from(range(81))
+# ---------- 1. O grafo ----------
+def criar_grafo():
+    """Cada célula é um vértice (0 a 80). Duas células ficam ligadas
+    se estiverem na mesma linha, na mesma coluna ou no mesmo bloco 3x3."""
+    grafo = nx.Graph()
+    grafo.add_nodes_from(range(81))
+    for a in range(81):
+        for b in range(a + 1, 81):
+            linha_a, coluna_a = a // 9, a % 9
+            linha_b, coluna_b = b // 9, b % 9
+            mesma_linha = linha_a == linha_b
+            mesma_coluna = coluna_a == coluna_b
+            mesmo_bloco = (linha_a // 3 == linha_b // 3) and (coluna_a // 3 == coluna_b // 3)
+            if mesma_linha or mesma_coluna or mesmo_bloco:
+                grafo.add_edge(a, b)
+    return grafo
+
+
+grafo = criar_grafo()
+
+
+# ---------- 2. O algoritmo (DSATUR) ----------
+def cores_livres(vertice, cores):
+    """Cores de 1 a 9 que nenhum vizinho do vértice está usando."""
+    usadas = [cores[vizinho] for vizinho in grafo[vertice]]
+    return [c for c in range(1, 10) if c not in usadas]
+
+
+def escolher_vertice(cores):
+    """Entre os vértices sem cor, pega o que tem MENOS cores livres."""
+    melhor = None
     for v in range(81):
-        for w in range(v + 1, 81):
-            r1, c1, r2, c2 = v // 9, v % 9, w // 9, w % 9
-            if r1 == r2 or c1 == c2 or (r1 // 3 == r2 // 3 and c1 // 3 == c2 // 3):
-                G.add_edge(v, w)
-    return G
+        if cores[v] == 0:
+            if melhor is None or len(cores_livres(v, cores)) < len(cores_livres(melhor, cores)):
+                melhor = v
+    return melhor
 
 
-G = build_graph()
-
-
-def livres(col, v):
-    usadas = {col[w] for w in G[v]}
-    return [k for k in range(1, 10) if k not in usadas]
-
-
-def colorir(col, aleatorio=False):
-    """DSATUR: escolhe o vértice com menos cores livres; volta atrás se preciso."""
-    melhor, opcoes = None, None
-    for v in range(81):
-        if col[v] == 0:
-            o = livres(col, v)
-            if melhor is None or len(o) < len(opcoes):
-                melhor, opcoes = v, o
-    if melhor is None:
+def colorir(cores, embaralhar=False):
+    """Colore todos os vértices. Se travar, volta atrás (backtracking)."""
+    vertice = escolher_vertice(cores)
+    if vertice is None:  # todos já têm cor: terminou
         return True
-    if aleatorio:
+    opcoes = cores_livres(vertice, cores)
+    if embaralhar:
         random.shuffle(opcoes)
-    for k in opcoes:
-        col[melhor] = k
-        if colorir(col, aleatorio):
+    for cor in opcoes:
+        cores[vertice] = cor
+        if colorir(cores, embaralhar):
             return True
-        col[melhor] = 0
+        cores[vertice] = 0  # não deu certo, desfaz e tenta outra cor
     return False
 
 
-def novo_tabuleiro(pistas):
-    cheio = [0] * 81
-    colorir(cheio, aleatorio=True)
-    manter = random.sample(range(81), pistas)
-    return [cheio[v] if v in manter else 0 for v in range(81)]
+# ---------- 3. Gerar o tabuleiro ----------
+def gerar_tabuleiro(qtd_pistas):
+    """Cria um Sudoku completo e esconde as células, deixando só as pistas."""
+    completo = [0] * 81
+    colorir(completo, embaralhar=True)
+    posicoes_das_pistas = random.sample(range(81), qtd_pistas)
+    tabuleiro = [0] * 81
+    for p in posicoes_das_pistas:
+        tabuleiro[p] = completo[p]
+    return tabuleiro
 
 
-def mostrar(tab, pistas):
-    linhas = ""
-    for r in range(9):
-        linhas += "<tr>"
-        for c in range(9):
-            v = r * 9 + c
-            n = tab[v] or ""
-            estilo = "font-weight:bold;background:#ddd;" if pistas[v] else "color:#1565c0;"
-            borda = f"border:1px solid #888;border-top:{3 if r % 3 == 0 else 1}px solid #000;"
-            borda += f"border-left:{3 if c % 3 == 0 else 1}px solid #000;"
-            linhas += f"<td style='{estilo}{borda}width:36px;height:36px;text-align:center'>{n}</td>"
-        linhas += "</tr>"
-    st.markdown(f"<table style='border-collapse:collapse;margin:auto;border-right:3px solid #000;"
-                f"border-bottom:3px solid #000'>{linhas}</table>", unsafe_allow_html=True)
+# ---------- 4. Desenhar o tabuleiro ----------
+def desenhar(tabuleiro, pistas):
+    html = "<table style='border-collapse:collapse; margin:auto'>"
+    for linha in range(9):
+        html += "<tr>"
+        for coluna in range(9):
+            v = linha * 9 + coluna
+            numero = tabuleiro[v] if tabuleiro[v] else ""
+            if pistas[v]:
+                estilo = "font-weight:bold; background:#ddd; color:#000;"  # pista
+            else:
+                estilo = "color:#1565c0;"  # preenchido pelo algoritmo
+            topo = 3 if linha % 3 == 0 else 1
+            esquerda = 3 if coluna % 3 == 0 else 1
+            html += (f"<td style='{estilo} width:36px; height:36px; text-align:center;"
+                     f" border:1px solid #888; border-top:{topo}px solid #000;"
+                     f" border-left:{esquerda}px solid #000;'>{numero}</td>")
+        html += "</tr>"
+    html += "</table>"
+    st.markdown(html, unsafe_allow_html=True)
 
 
-st.title("Sudoku e Coloração de Grafos")
-n = st.slider("Quantidade de pistas", 17, 81, 30)
+# ---------- 5. A página ----------
+qtd = st.slider("Quantidade de pistas", 17, 81, 30)
 
+# session_state guarda os dados enquanto a página é recarregada
 if "pistas" not in st.session_state or st.button("Gerar tabuleiro"):
-    st.session_state.pistas = novo_tabuleiro(n)
-    st.session_state.tab = st.session_state.pistas[:]
+    st.session_state.pistas = gerar_tabuleiro(qtd)
+    st.session_state.tabuleiro = st.session_state.pistas.copy()
     st.session_state.tempo = None
 
 if st.button("Resolver"):
-    tab = st.session_state.pistas[:]
-    t0 = time.perf_counter()
-    colorir(tab)
-    st.session_state.tempo = (time.perf_counter() - t0) * 1000
-    st.session_state.tab = tab
+    tabuleiro = st.session_state.pistas.copy()
+    inicio = time.perf_counter()
+    colorir(tabuleiro)
+    st.session_state.tempo = (time.perf_counter() - inicio) * 1000
+    st.session_state.tabuleiro = tabuleiro
 
-mostrar(st.session_state.tab, st.session_state.pistas)
+desenhar(st.session_state.tabuleiro, st.session_state.pistas)
 st.caption("Cinza e negrito: pistas. Azul: preenchido pelo algoritmo.")
+
 if st.session_state.tempo is not None:
     st.write(f"Tempo de execução: {st.session_state.tempo:.2f} ms")
