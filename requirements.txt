@@ -1,4 +1,6 @@
-streamlit
-networkx
-plotly
-numpy
+[theme]
+base = "dark"
+primaryColor = "#00e5ff"
+backgroundColor = "#070a12"
+secondaryBackgroundColor = "#0d1526"
+textColor = "#e8f4ff"
