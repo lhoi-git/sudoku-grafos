@@ -14,10 +14,28 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
-st.set_page_config(page_title="Sudoku em Coloração de Grafos", page_icon="🧩", layout="wide")
+st.set_page_config(page_title="Sudoku · Coloração de Grafos", layout="wide")
 
-PALETTE = ["#ff6b6b", "#4ecb71", "#ffe066", "#5c8dff", "#ffa94d",
-           "#c77dff", "#4dd4e8", "#ff8ad8", "#b5e36b"]
+# Tema "gamer": fundo escuro, neon ciano/magenta, fontes Orbitron e Rajdhani
+st.markdown("""<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Rajdhani:wght@500;600;700&display=swap');
+.stApp{background:radial-gradient(ellipse at top,#10182b 0%,#070a12 65%)}
+html,body,.stApp,p,label,span{font-family:'Rajdhani',sans-serif}
+h1{font-family:'Orbitron',sans-serif!important;letter-spacing:.06em;text-transform:uppercase;
+   font-size:1.7rem!important;color:#e8f4ff;text-shadow:0 0 14px #00e5ff88}
+h2,h3{font-family:'Orbitron',sans-serif!important;letter-spacing:.05em;color:#00e5ff}
+section[data-testid=stSidebar]{background:#0a0f1c;border-right:1px solid #00e5ff44}
+.stButton>button{background:#0d1526;color:#00e5ff;border:1px solid #00e5ff;border-radius:4px;
+   font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;transition:.15s}
+.stButton>button:hover{background:#00e5ff;color:#05080f;border-color:#00e5ff;box-shadow:0 0 18px #00e5ffaa}
+.stTabs [data-baseweb=tab]{font-family:'Orbitron',sans-serif;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.stTabs [aria-selected=true]{color:#ff2bd6!important}
+.stTabs [data-baseweb=tab-highlight]{background:#ff2bd6!important}
+[data-testid=stMetricValue]{font-family:'Orbitron',sans-serif;color:#2ee59d}
+</style>""", unsafe_allow_html=True)
+
+PALETTE = ["#ff4d6d", "#2ee59d", "#ffe44d", "#4d8dff", "#ff9e3d",
+           "#b86bff", "#3de0ff", "#ff5ccf", "#b6f23d"]
 MODES = ["Números", "Apenas cores", "Híbrido"]
 NAIVE_CAP = 200_000  # limite de tentativas do algoritmo sem heurística
 
@@ -149,7 +167,8 @@ def current():
 
 # ============================ 4. VISUALIZAÇÃO ==================================
 def board_html(col, puzzle, user, mode, bad, hl=None):
-    """Tabuleiro HTML. Pistas: negrito+sombreado+borda; usuário: roxo; algoritmo: azul itálico."""
+    """Tabuleiro HTML (tema escuro). Pista: ciano, negrito e borda; sua jogada: magenta
+    sublinhado; algoritmo: verde itálico; conflito: vermelho."""
     rows = []
     for r in range(9):
         tds = []
@@ -157,28 +176,33 @@ def board_html(col, puzzle, user, mode, bad, hl=None):
             v = r * 9 + c
             k = col[v]
             colored = mode != "Números" and k
-            bg = PALETTE[k - 1] if colored else "#fff"
-            fg, fw, fs, deco, sh = "#111", "400", "normal", "none", ""
+            bg = PALETTE[k - 1] if colored else "#0b1220"
+            fg, fw, fs, deco, sh = "#cfe9ff", "400", "normal", "none", ""
+            dark = "#05080f"
             if puzzle[v]:
-                fw, sh = "900", "box-shadow:inset 0 0 0 3px #111;"
-                if mode == "Números":
-                    bg = "#d5d9e6"
+                fg, fw = (dark if colored else "#00e5ff"), "900"
+                sh = "box-shadow:inset 0 0 0 2px #00e5ff;"
+                if not colored:
+                    bg = "#10294a"
             elif user[v]:
-                fg, fw, deco = ("#111" if colored else "#7b1fa2"), "700", "underline"
+                fg, fw, deco = (dark if colored else "#ff2bd6"), "700", "underline"
             elif k:
-                fg, fs = ("#111" if colored else "#1565c0"), "italic"
+                fg, fs = (dark if colored else "#2ee59d"), "italic"
             if v in bad:
                 bg, fg = "#ff3b3b", "#fff"
             if v == hl:
-                sh += "outline:3px solid #ff9800;"
+                sh += "outline:3px solid #ffe44d;"
             txt = str(k) if k and mode != "Apenas cores" else ""
-            bw = (3 if r % 3 == 0 else 1, 3 if c % 3 == 2 else 1, 3 if r % 3 == 2 else 1, 3 if c % 3 == 0 else 1)
+            grossa = [r % 3 == 0, c % 3 == 2, r % 3 == 2, c % 3 == 0]  # topo, dir, base, esq
+            bw = " ".join("3px" if t else "1px" for t in grossa)
+            bc = " ".join("#00e5ff" if t else "#22385a" for t in grossa)
             tds.append(f'<td style="background:{bg};color:{fg};font-weight:{fw};font-style:{fs};'
-                       f'text-decoration:{deco};{sh}border-width:{bw[0]}px {bw[1]}px {bw[2]}px {bw[3]}px">{txt}</td>')
+                       f'text-decoration:{deco};{sh}border-width:{bw};border-color:{bc}">{txt}</td>')
         rows.append("<tr>" + "".join(tds) + "</tr>")
-    return ("<style>.sd{border-collapse:collapse;width:100%;max-width:470px;margin:auto;table-layout:fixed}"
-            ".sd td{height:0;aspect-ratio:1;text-align:center;border-style:solid;border-color:#222;padding:0;"
-            "font-size:clamp(14px,4.6vw,24px)}</style><table class='sd'>" + "".join(rows) + "</table>")
+    return ("<style>.sd{border-collapse:collapse;width:100%;max-width:520px;margin:auto;table-layout:fixed;"
+            "box-shadow:0 0 28px #00e5ff33}.sd td{height:0;aspect-ratio:1;text-align:center;"
+            "border-style:solid;padding:0;font-family:Orbitron,sans-serif;font-size:clamp(14px,4.2vw,24px)}"
+            "</style><table class='sd'>" + "".join(rows) + "</table>")
 
 
 # arestas: coordenadas fixas (o grafo nunca muda)
@@ -191,7 +215,7 @@ for _u, _v in G.edges:
 def graph_fig(col, puzzle, user, mode, bad, sel=None):
     """Grafo em 9 clusters. Raio-X: destaca a célula `sel` e suas 20 arestas."""
     fig = go.Figure(go.Scatter(x=EX, y=EY, mode="lines", hoverinfo="skip",
-                               line=dict(color="rgba(130,130,150,0.18)", width=0.6)))
+                               line=dict(color="rgba(0,229,255,0.12)", width=0.6)))
     nb = set(ADJ[sel]) if sel is not None else set()
     if sel is not None:
         sx, sy = [], []
@@ -199,25 +223,26 @@ def graph_fig(col, puzzle, user, mode, bad, sel=None):
             sx += [XS[sel], XS[w], None]
             sy += [YS[sel], YS[w], None]
         fig.add_trace(go.Scatter(x=sx, y=sy, mode="lines", hoverinfo="skip",
-                                 line=dict(color="#ff6f00", width=2.2)))
-    fills, lc, lw, txt, hov = [], [], [], [], []
+                                 line=dict(color="#ff2bd6", width=2.2)))
+    fills, lc, lw, txt, hov, tc = [], [], [], [], [], []
     for v in range(81):
         k = col[v]
         colored = mode != "Números"
         if colored:
-            fills.append(PALETTE[k - 1] if k else "#f2f2f2")
+            fills.append(PALETTE[k - 1] if k else "#0b1220")
         else:
-            fills.append("#d5d9e6" if puzzle[v] else "#fff")
-        lc.append("#555"); lw.append(1)
-        if puzzle[v]: lc[-1], lw[-1] = "#000", 3
-        if v in nb: lc[-1], lw[-1] = "#ff6f00", 3
+            fills.append("#10294a" if puzzle[v] else "#0b1220")
+        lc.append("#2b4468"); lw.append(1)
+        if puzzle[v]: lc[-1], lw[-1] = "#00e5ff", 3
+        if v in nb: lc[-1], lw[-1] = "#ff2bd6", 3
         if v in bad: lc[-1], lw[-1] = "#e00000", 5
-        if v == sel: lc[-1], lw[-1] = "#000", 6
+        if v == sel: lc[-1], lw[-1] = "#ffffff", 6
         txt.append(str(k) if k and mode != "Apenas cores" else "")
+        tc.append("#05080f" if (colored and k) else "#cfe9ff")
         origem = "pista" if puzzle[v] else ("sua jogada" if user[v] else "algoritmo" if k else "vazia")
         hov.append(f"Linha {v // 9 + 1}, Coluna {v % 9 + 1}: {k or '—'} ({origem})")
     fig.add_trace(go.Scatter(x=XS, y=YS, mode="markers+text", text=txt, hovertext=hov, hoverinfo="text",
-                             textfont=dict(color="#111", size=13),
+                             textfont=dict(color=tc, size=13),
                              marker=dict(size=26, color=fills, line=dict(color=lc, width=lw))))
     fig.update_layout(showlegend=False, height=620, margin=dict(l=0, r=0, t=0, b=0),
                       xaxis=dict(visible=False), yaxis=dict(visible=False, scaleanchor="x"),
@@ -227,10 +252,10 @@ def graph_fig(col, puzzle, user, mode, bad, sel=None):
 
 # ============================ 5. INTERFACE =====================================
 with st.sidebar:
-    st.header("⚙️ Controles")
+    st.header("Controles")
     k = st.slider("Pistas iniciais", 17, 81, 30)
     st.caption("17 é o mínimo matemático comprovado (2012) para um Sudoku 9×9 ter solução única.")
-    if st.button("🎲 Gerar Novo Tabuleiro", use_container_width=True):
+    if st.button("Gerar novo tabuleiro", use_container_width=True):
         new_board(k)
     mode = st.radio("Visualização cromática", MODES)
     st.subheader("Célula selecionada")
@@ -240,21 +265,21 @@ with st.sidebar:
     xray = st.checkbox("Raio-X de adjacência", True)
     st.subheader("Desafio manual")
     val = st.selectbox("Valor (0 apaga)", range(0, 10))
-    if st.button("✍️ Aplicar na célula", use_container_width=True):
+    if st.button("Aplicar na célula", use_container_width=True):
         if S.puzzle[sel]:
             st.warning("Essa célula é uma pista e não pode ser alterada.")
         else:
             S.user[sel], S.solved = val, None
-    if st.button("🧹 Limpar minhas jogadas", use_container_width=True):
+    if st.button("Limpar minhas jogadas", use_container_width=True):
         S.user, S.solved = [0] * 81, None
 
-st.title("🧩 Sudoku como Coloração de Grafos")
+st.title("Sudoku · Coloração de Grafos")
 tab1, tab2, tab3 = st.tabs(["Tabuleiro", "Grafo", "Duelo e unicidade"])
 
 with tab1:
     b1, b2 = st.columns(2)
-    solve = b1.button("🎨 Resolver via Coloração de Grafos", use_container_width=True)
-    anim = b2.button("▶️ Simular Coloração Passo a Passo", use_container_width=True)
+    solve = b1.button("Resolver por coloração", use_container_width=True)
+    anim = b2.button("Simular passo a passo", use_container_width=True)
     c1, c2 = st.columns(2)
     delay = c1.slider("Pausa entre quadros (s)", 0.0, 0.5, 0.05)
     with_graph = c2.checkbox("Animar também o grafo", False)
@@ -273,11 +298,11 @@ with tab1:
     cur = current()
     bad = conflicts(cur)
     if bad:
-        st.warning(f"⚠️ {len(bad)} células violam arestas do grafo (mesma cor na linha, coluna ou bloco).")
+        st.warning(f"{len(bad)} células violam arestas do grafo (mesma cor na linha, coluna ou bloco).")
     board_ph = st.empty()
     graph_ph = st.empty() if with_graph else None
     board_ph.markdown(board_html(cur, S.puzzle, S.user, mode, bad), unsafe_allow_html=True)
-    st.caption("Pista: negrito, sombreado e borda reforçada · Roxo sublinhado: sua jogada · Azul itálico: algoritmo · Vermelho: conflito")
+    st.caption("Pista: ciano, negrito e borda · Magenta sublinhado: sua jogada · Verde itálico: algoritmo · Vermelho: conflito")
     if S.stats and S.solved:
         m = st.columns(3)
         m[0].metric("Tempo (ms)", f"{S.stats['t']:.2f}")
@@ -311,16 +336,16 @@ with tab2:
         blocked = sorted({cur[w] for w in ADJ[sel] if cur[w]})
         free = [x for x in range(1, 10) if x not in blocked]
         dot = lambda x: f"<span style='background:{PALETTE[x - 1]};color:#111;padding:2px 8px;border-radius:10px;margin:2px;display:inline-block'>{x}</span>"
-        st.markdown(f"**Raio-X da célula (linha {sr}, coluna {sc})** — 20 vizinhos (laranja).<br>"
-                    f"🚫 Cores bloqueadas: {''.join(dot(x) for x in blocked) or '—'}<br>"
-                    f"✅ Cores possíveis: {''.join(dot(x) for x in free) or '—'}", unsafe_allow_html=True)
+        st.markdown(f"**Raio-X da célula (linha {sr}, coluna {sc})** — 20 vizinhos (magenta).<br>"
+                    f"Cores bloqueadas: {''.join(dot(x) for x in blocked) or '—'}<br>"
+                    f"Cores possíveis: {''.join(dot(x) for x in free) or '—'}", unsafe_allow_html=True)
 
 with tab3:
     d1, d2 = st.columns(2)
-    if d1.button("⚔️ Duelo de Algoritmos", use_container_width=True):
+    if d1.button("Duelo de algoritmos", use_container_width=True):
         base = [S.puzzle[v] or S.user[v] for v in range(81)]
         S.duel = {"DSATUR / MRV": run(base, True), "Sequencial simples": run(base, False)}
-    if d2.button("🔎 Verificar unicidade", use_container_width=True):
+    if d2.button("Verificar unicidade", use_container_width=True):
         base = [S.puzzle[v] or S.user[v] for v in range(81)]
         S.uniq = len(run(base, True, limit=2)["sols"])
     if S.duel:
@@ -329,7 +354,7 @@ with tab3:
         st.caption(f"O algoritmo sequencial para após {NAIVE_CAP:,} tentativas.")
     if S.uniq is not None:
         (st.success if S.uniq == 1 else st.info)(
-            "Solução única ✔" if S.uniq == 1 else
+            "Solução única" if S.uniq == 1 else
             "Múltiplas soluções (busca interrompida ao achar a 2ª)." if S.uniq == 2 else "Nenhuma solução.")
 
 # ============================ GUIA DE USO ======================================
