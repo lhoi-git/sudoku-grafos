@@ -20,15 +20,16 @@ st.set_page_config(page_title="Sudoku · Coloração de Grafos", layout="wide")
 st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Rajdhani:wght@500;600;700&display=swap');
 .stApp{background:radial-gradient(ellipse at top,#10182b 0%,#070a12 65%)}
-html,body,.stApp,p,label,span{font-family:'Rajdhani',sans-serif}
+html,body,.stApp,p,label,span{font-family:'Rajdhani',sans-serif;color:#ffffff}
+[data-testid="stCaptionContainer"] p{color:#ffffff!important;opacity:1!important}
 h1{font-family:'Orbitron',sans-serif!important;letter-spacing:.06em;text-transform:uppercase;
-   font-size:1.7rem!important;color:#e8f4ff;text-shadow:0 0 14px #00e5ff88}
-h2,h3{font-family:'Orbitron',sans-serif!important;letter-spacing:.05em;color:#00e5ff}
+   font-size:1.7rem!important;color:#ffffff;text-shadow:0 0 14px #00e5ff88}
+h2,h3{font-family:'Orbitron',sans-serif!important;letter-spacing:.05em;color:#ffffff}
 section[data-testid=stSidebar]{background:#0a0f1c;border-right:1px solid #00e5ff44}
-.stButton>button{background:#0d1526;color:#00e5ff;border:1px solid #00e5ff;border-radius:4px;
+.stButton>button{background:#0d1526;color:#ffffff;border:1px solid #00e5ff;border-radius:4px;
    font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;transition:.15s}
 .stButton>button:hover{background:#00e5ff;color:#05080f;border-color:#00e5ff;box-shadow:0 0 18px #00e5ffaa}
-.stTabs [data-baseweb=tab]{font-family:'Orbitron',sans-serif;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.stTabs [data-baseweb=tab]{font-family:'Orbitron',sans-serif;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#ffffff}
 .stTabs [aria-selected=true]{color:#ff2bd6!important}
 .stTabs [data-baseweb=tab-highlight]{background:#ff2bd6!important}
 [data-testid=stMetricValue]{font-family:'Orbitron',sans-serif;color:#2ee59d}
